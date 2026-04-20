@@ -9,6 +9,7 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 from llmcore import LLMSession, ToolClient, ClaudeSession, MixinSession, NativeToolClient, NativeClaudeSession, NativeOAISession
 from agent_loop import agent_runner_loop
 from ga import GenericAgentHandler, smart_format, get_global_memory, format_error, consume_file
+from vision_api import ask_vision
 
 script_dir = os.path.dirname(os.path.abspath(__file__))
 def load_tool_schema(suffix=''):
@@ -164,6 +165,29 @@ class GeneraticAgent:
                 self.is_running = self.stop_sig = False
                 self.task_queue.task_done()
                 if self.handler is not None: self.handler.code_stop_signal.append(1)
+
+    def do_ask_vision(self, args, response, index=0):
+        """Vision API 를 호출하여 이미지 분석 수행"""
+        try:
+            image_input = args.get('image_input')
+            prompt = args.get('prompt', "이미지의 내용을 상세히 설명해주세요.")
+            timeout = args.get('timeout', 60)
+            max_pixels = args.get('max_pixels', 1_440_000)
+            
+            if not image_input:
+                return {"error": "image_input 이 필요합니다."}
+            
+            # vision_api.ask_vision 호출
+            result = ask_vision(
+                image_input=image_input,
+                prompt=prompt,
+                timeout=timeout,
+                max_pixels=max_pixels
+            )
+            
+            return {"result": result}
+        except Exception as e:
+            return {"error": f"Vision API 호출 중 오류 발생: {str(e)}"}
 
     
 if __name__ == '__main__':
