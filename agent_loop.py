@@ -61,7 +61,20 @@ def agent_runner_loop(client, system_prompt, user_input, handler, tools_schema, 
             cleaned = _clean_content(response.content)
             if cleaned: yield cleaned + '\n'
 
-        if not response.tool_calls: tool_calls = [{'tool_name': 'no_tool', 'args': {}}]
+        REFUSAL_PATTERNS = ['做不到', '无法完成', '不支持', '没有权限', '建议您', '建议用户',
+                    '需要人工', '需要您手动', '抱歉我不能', '못합니다', '안됩니다',
+                    "I can't", "I cannot", "unable to", "I'm not able", "I am unable"]
+
+        if not response.tool_calls:
+            txt = (response.content or '')
+            if any(p in txt for p in REFUSAL_PATTERNS) and turn < handler.max_turns - 1:
+                yield f"\n⚠️ 检测到未调用工具的拒绝回应，强制重试 (Turn {turn})\n"
+                messages = [{"role": "user", "content":
+                    "你刚才没有调用任何工具就声称做不到。这违反铁律第1条。"
+                    "请立刻使用 code_run 进行至少一次实际尝试，并报告真实的报错输出。"
+                    "不允许再次在未调用工具的情况下声称做不到。"}]
+                continue
+            tool_calls = [{'tool_name': 'no_tool', 'args': {}}]
         else: tool_calls = [{'tool_name': tc.function.name, 'args': json.loads(tc.function.arguments), 'id': tc.id}
                           for tc in response.tool_calls]
        

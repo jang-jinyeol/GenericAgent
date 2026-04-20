@@ -3,6 +3,7 @@
 // Remove meta CSP tags
 document.querySelectorAll('meta[http-equiv="Content-Security-Policy"]').forEach(e => e.remove());
 
+/*
 // Indicator badge at bottom-right (userscript style)
 (function(){
   if(window.self!==window.top)return;
@@ -13,6 +14,7 @@ document.querySelectorAll('meta[http-equiv="Content-Security-Policy"]').forEach(
   d.addEventListener('click',()=>alert('会话活跃\nURL: '+location.href));
   (document.body||document.documentElement).appendChild(d);
 })();
+*/
 
 new MutationObserver(muts => {
   for (const m of muts) for (const n of m.addedNodes) {
